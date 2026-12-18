@@ -19,6 +19,7 @@ R. White, 2026 October 14
 
 import numpy as np
 import scipy.fft
+from .utilities1d import convft
 
 __all__ = [
     "variances",
@@ -39,6 +40,7 @@ def variances(
     rr_min_fraction=1e-10,
     zero_tolerance=0.0,
     return_1d_arrays=False,
+    convmethod=None,
 ):
     """Compute DD-only variance maps from padded separable factors.
 
@@ -68,6 +70,10 @@ def variances(
         If true, also returns the 1-D arrays derived from f_padded,
         g_padded, a_padded and b_padded that describe the separable model
         for the distribution.
+    convmethod : str or dict, optional
+        Specifies a convolving function (from gridding_functions.py) that
+        is removed from the Fourier transform of the data mass profiles.
+        If not specified, no convolving function is removed.
 
     Returns
     -------
@@ -103,6 +109,7 @@ def variances(
     ff = _fft_autocorrelation_values(
         f_padded,
         unique_x_lags,
+        convmethod=convmethod,
     )
     aa = _fft_autocorrelation_values(
         a_padded,
@@ -111,6 +118,7 @@ def variances(
     gg = _fft_autocorrelation_values(
         g_padded,
         unique_y_lags,
+        convmethod=convmethod,
     )
     bb = _fft_autocorrelation_values(
         b_padded,
@@ -204,9 +212,15 @@ def _lag_rectangle(
 def _fft_autocorrelation_values(
     array_padded,
     lags,
+    convmethod=None,
 ):
     """Compute selected one-dimensional autocorrelation values by FFT."""
     transform = scipy.fft.rfft(array_padded, norm="backward")
+    if convmethod is not None:
+        # this is not working yet
+        cfactor = convft(array_padded.shape[0], method=convmethod, rfft=True)
+        transform /= cfactor
+
     correlation = scipy.fft.fftshift(
         scipy.fft.irfft(np.conj(transform) * transform, norm="backward",
                         n=array_padded.shape[0])

@@ -287,7 +287,7 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
         if deconvolve:
             facorr -= n
         else:
-            facorr -= n*ftnorm^2
+            facorr -= n*ftnorm**2
         if verbose:
             print("facorr zero freq after self-corr subtraction", facorr[0,0])
 
@@ -480,6 +480,11 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
         cynorm = np.zeros(nfy, dtype=float)
         w = np.where(ydata != 0)[0]
         cynorm[w] = cysum[w] / ydata[w]
+        if deconvolve:
+            # deconvolve the data arrays
+            kw = dict(convmethod=dmethod)
+        else:
+            kw = {}
         variance, ff, gg, aa, bb = variances(
                                      cxnorm/cxnorm.sum(),
                                      cynorm/cynorm.sum(),
@@ -491,7 +496,8 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
                                      x_lag_max=x_lags[1],
                                      y_lag_min=y_lags[0],
                                      y_lag_max=y_lags[1],
-                                     return_1d_arrays=True)
+                                     return_1d_arrays=True,
+                                     **kw)
         if verbose:
             print(f"{variance.shape=} {section.shape=} {ngx=} {ngy=}")
         assert variance.shape==section.shape, f"mismatch {variance.shape=} {section.shape=}"
