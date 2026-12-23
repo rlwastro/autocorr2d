@@ -40,7 +40,8 @@ def variances(
     rr_min_fraction=1e-10,
     zero_tolerance=0.0,
     return_1d_arrays=False,
-    convmethod=None,
+    method=None,
+    binconvolve="binfunc1",
 ):
     """Compute DD-only variance maps from padded separable factors.
 
@@ -70,10 +71,15 @@ def variances(
         If true, also returns the 1-D arrays derived from f_padded,
         g_padded, a_padded and b_padded that describe the separable model
         for the distribution.
-    convmethod : str or dict, optional
+    method : str or dict, optional
         Specifies a convolving function (from gridding_functions.py) that
         is removed from the Fourier transform of the data mass profiles.
         If not specified, no convolving function is removed.
+    binconvolve : str or dict or bool, optional
+        Name of function to convolve with the power spectrum.  Default is "binfunc1".
+        To get no binning function, set binconvolve=False (or another false value).
+        Note some combinations of method/deconvolve/binconvolve are mathematically
+        equivalent (although the roundoff errors may be different).
 
     Returns
     -------
@@ -109,8 +115,10 @@ def variances(
     ff = _fft_autocorrelation_values(
         f_padded,
         unique_x_lags,
-        convmethod=convmethod,
+        method=method,
+        binconvolve=binconvolve,
     )
+    # note window function is already binned
     aa = _fft_autocorrelation_values(
         a_padded,
         unique_x_lags,
@@ -118,7 +126,8 @@ def variances(
     gg = _fft_autocorrelation_values(
         g_padded,
         unique_y_lags,
-        convmethod=convmethod,
+        method=method,
+        binconvolve=binconvolve,
     )
     bb = _fft_autocorrelation_values(
         b_padded,
@@ -208,26 +217,42 @@ def _lag_rectangle(
                              np.meshgrid(lag_y, lag_x, indexing="ij") ]
     return lags, lag_y, lag_x
 
+def ampsq(cdata):
+    """Return square amplitude of complex array"""
+    return cdata.real**2 + cdata.imag**2
 
 def _fft_autocorrelation_values(
     array_padded,
     lags,
-    convmethod=None,
+    method=None,
+    binconvolve=False,
 ):
     """Compute selected one-dimensional autocorrelation values by FFT."""
-    transform = scipy.fft.rfft(array_padded, norm="backward")
-    if convmethod is not None:
-        # this is not working yet
-        cfactor = convft(array_padded.shape[0], method=convmethod, rfft=True)
-        transform /= cfactor
+    fdata = scipy.fft.rfft(array_padded, norm="backward")
+    if method is not None:
+        # deconvolve gridding function
+        ftnorm = convft(array_padded.shape[0], method=method, rfft=True)
+        fdata /= ftnorm
 
-    correlation = scipy.fft.fftshift(
-        scipy.fft.irfft(np.conj(transform) * transform, norm="backward",
-                        n=array_padded.shape[0])
+    # autocorrelation is the inverse Fourier transform of the square amplitude
+
+    facorr = ampsq(fdata)
+
+    # if binconvolve is set, apply binning FFT
+    if binconvolve:
+        if binconvolve is True:
+            # equivalent to binfunc1
+            binfunc = "binfunc1"
+        else:
+            # binconvolve names the function
+            binfunc = binconvolve
+        facorr *= convft(array_padded.shape[0], method=binfunc, rfft=True)
+
+    acorr = scipy.fft.fftshift(
+        scipy.fft.irfft(facorr, norm="backward", n=array_padded.shape[0])
     )
     center = array_padded.size // 2
-    # return np.array([correlation[center + lag] for lag in lags])
-    return correlation[center + lags]
+    return acorr[center + lags]
 
 
 def _separable_q_diagonal(f, g, lags):

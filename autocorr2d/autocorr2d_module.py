@@ -39,7 +39,7 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
     
     The default parameters give good results:
       method = "kaiser"
-      binconvolVe = "binfunc1"
+      binconvolve = "binfunc1"
       deconvolve = True
       patch = True
       ninterlace = 1
@@ -473,21 +473,14 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
                           np.floor((xmax-xmin)/dx).astype(int) + 1
                         )
         poisson_mean = float(n)
-        # trim points where window is zero and divide data profile by window profile
-        cxnorm = np.zeros(nfx, dtype=float)
-        w = np.where(xdata != 0)[0]
-        cxnorm[w] = cxsum[w] / xdata[w]
-        cynorm = np.zeros(nfy, dtype=float)
-        w = np.where(ydata != 0)[0]
-        cynorm[w] = cysum[w] / ydata[w]
         if deconvolve:
             # deconvolve the data arrays
-            kw = dict(convmethod=dmethod)
+            kw = dict(method=dmethod)
         else:
             kw = {}
         variance, ff, gg, aa, bb = variances(
-                                     cxnorm/cxnorm.sum(),
-                                     cynorm/cynorm.sum(),
+                                     cxsum/cxsum.sum(),
+                                     cysum/cysum.sum(),
                                      xdata/xdata.sum(),
                                      ydata/ydata.sum(),
                                      support_shape,
@@ -497,12 +490,11 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
                                      y_lag_min=y_lags[0],
                                      y_lag_max=y_lags[1],
                                      return_1d_arrays=True,
+                                     binconvolve=binconvolve,
                                      **kw)
         if verbose:
             print(f"{variance.shape=} {section.shape=} {ngx=} {ngy=}")
         assert variance.shape==section.shape, f"mismatch {variance.shape=} {section.shape=}"
-        #XXX # force exact symmetry
-        #XXX variance = 0.5*(variance + variance[:,::-1])
         rv.append(variance)
         if return_1d_arrays:
             rv.extend([ff, gg, aa, bb])
