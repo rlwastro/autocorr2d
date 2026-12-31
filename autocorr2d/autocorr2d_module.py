@@ -472,6 +472,12 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
         support_shape = ( np.floor((ymax-ymin)/dy).astype(int) + 1,
                           np.floor((xmax-xmin)/dx).astype(int) + 1
                         )
+        # set minimum size for support_shape to support x_lags and y_lags windows
+        if y_lags[1] > support_shape[0]-1:
+            support_shape = (y_lags[1]+1, support_shape[1])
+        if x_lags[1] > support_shape[1]-1:
+            support_shape = (support_shape[0], x_lags[1]+1)
+
         poisson_mean = float(n)
         if deconvolve:
             # deconvolve the data arrays
