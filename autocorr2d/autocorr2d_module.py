@@ -13,7 +13,7 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
                return_1d_arrays=False,
                variance_method="auto",
                xwin=None, ywin=None, normwindow=False,
-               patch=True, verbose=False, idltest=False):
+               patch=False, verbose=False, idltest=False):
     """Calculate 2-point autocorrelation for points at positions x,y.
     
     In typical usage for the 2-photon autocorrelation,
@@ -41,7 +41,7 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
       method = "kaiser"
       binconvolve = "binfunc1"
       deconvolve = True
-      patch = True
+      patch = False
       ninterlace = 1
     
     Derived from fdft function that performs a FFT for unevenly
@@ -88,9 +88,9 @@ def autocorr2d(x, y, ngx=125, ngy=250, xgmin=None, xgmax=None, ygmax=None,
                   equivalent (although the roundoff errors may be different).
       ninterlace  Number of interlace points.  Must be 1, 2, or 4.  Default is 1 (no interlacing).
       patch       If True, the x=0 and y=0 lines in the output get convolved with a [1,2,1] Hanning
-                  filter.  This leads to much-improved quality along those lines.  Note that this has
+                  filter.  This can lead to improved quality along those lines.  Note that this has
                   no effect at all on the asymmetrical part of the autocorrelation.  The default value
-                  is patch = True; set patch=False to turn this off.
+                  is patch = False.
       return_window    If True, also returns window function
       return_variance  If True, also returns variance function
       return_1d_arrays If True, also returns the 1D profiles ff, gg, aa, bb that generated the
